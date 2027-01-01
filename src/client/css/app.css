@@ -316,7 +316,7 @@ html.platform-mac .app-header {
 }
 
 .dropdown-update-line {
-  word-break: break-all;
+  overflow-wrap: break-word;
 }
 
 .dropdown-update-line.ok {
