@@ -101,6 +101,7 @@ test('parseReleaseTagFromUrl 支持绝对/相对/编码 tag 并拒绝非法地�
     },
   );
   assert.equal(parseReleaseTagFromUrl('https://example.com/zfdang/hongguo-open-player/releases/tag/v1.19.0'), null);
+  assert.equal(parseReleaseTagFromUrl('http://github.com/zfdang/hongguo-open-player/releases/tag/v1.19.0'), null);
   assert.equal(parseReleaseTagFromUrl('https://github.com/zfdang/hongguo-open-player/releases'), null);
   assert.equal(parseReleaseTagFromUrl('https://github.com/zfdang/hongguo-open-player/releases/tag/not-a-version'), null);
 });
@@ -173,6 +174,35 @@ test('fetchLatestRelease 在 403/429 限流且回退失败时抛出 UPDATE_RATE_
       (err) => err.code === 'UPDATE_RATE_LIMITED' && err.rateLimited === true && err.status === status,
     );
   }
+});
+
+test('fetchLatestRelease 仅凭响应体限流提示也能识别 403 次级限流', async () => {
+  const fetchMock = async (url) => {
+    if (url === GITHUB_LATEST_API) {
+      return {
+        ok: false,
+        status: 403,
+        headers: new Headers(),
+        text: async () => JSON.stringify({ message: 'You have exceeded a secondary rate limit. Please wait a few minutes before you try again.' }),
+        body: { cancel: async () => {} },
+      };
+    }
+    return { ok: false, status: 503, headers: new Headers(), body: { cancel: async () => {} } };
+  };
+  await assert.rejects(
+    fetchLatestRelease(fetchMock),
+    (err) => err.code === 'UPDATE_RATE_LIMITED' && err.rateLimited === true,
+  );
+});
+
+test('fetchLatestRelease 将非本模块错误码归一为 UPDATE_CHECK_FAILED', async () => {
+  const fetchMock = async () => {
+    throw Object.assign(new Error('The operation was aborted due to timeout'), { code: 23 });
+  };
+  await assert.rejects(
+    fetchLatestRelease(fetchMock),
+    (err) => err.code === 'UPDATE_CHECK_FAILED' && err.rateLimited === undefined,
+  );
 });
 
 test('fetchLatestReleaseFromRedirect 解析失败时抛出 UPDATE_CHECK_FAILED', async () => {

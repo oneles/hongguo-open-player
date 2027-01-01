@@ -974,6 +974,9 @@ test('dropdown update lines wrap without breaking English words mid-word', () =>
   assert.ok(match, '.dropdown-update-line rule must exist');
   assert.match(match[1], /overflow-wrap:\s*break-word;/);
   assert.doesNotMatch(match[1], /word-break:\s*break-all/);
+  const box = css.match(/^\.dropdown-update-result\s*\{([^}]*)\}/m);
+  assert.ok(box, '.dropdown-update-result rule must exist');
+  assert.match(box[1], /max-width:\s*\d+px;/);
 });
 
 test('index.html layout places favorite button to the left of sidebar-toggle-btn with state icons', () => {
